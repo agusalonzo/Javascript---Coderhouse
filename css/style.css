@@ -72,6 +72,33 @@
     margin: 0 auto;
   }
   
+#banner-promocion {
+  transition: all 0.3s ease-in-out;
+}
+
+.banner-activo {
+  background-color: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffeeba;
+  padding: 12px 18px;
+  border-radius: 8px;
+  margin: 15px auto 25px auto;
+  max-width: 800px;
+  text-align: center;
+  font-weight: 500;
+  font-size: 0.95rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.cargando {
+  text-align: center;
+  font-size: 1.1rem;
+  color: #555;
+  padding: 30px;
+  font-weight: 500;
+}
+
+
   section {
     background: #fff;
     padding: 20px;
