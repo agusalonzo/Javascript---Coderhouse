@@ -1,0 +1,24 @@
+[
+    {
+      "id": 1,
+      "categoria": "Chocolate",
+      "nombre": "Bombon Nutella",
+      "stock": 20,
+      "precio": 4000
+    },
+    {
+      "id": 2,
+      "categoria": "Galleta",
+      "nombre": "Galletas Navideñas",
+      "stock": 30,
+      "precio": 10000
+    },
+    {
+      "id": 3,
+      "categoria": "Chocolate",
+      "nombre": "Choco Oreos",
+      "stock": 15,
+      "precio": 7000
+    }
+  ]
+  
