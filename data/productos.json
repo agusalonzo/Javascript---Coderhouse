@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "categoria": "Chocolates",
+    "nombre": "Bombón Nutella",
+    "stock": 20,
+    "precio": 4000,
+    "imagen": "nutella.jpeg"
+  },
+  {
+    "id": 2,
+    "categoria": "Galletas",
+    "nombre": "Galletas Navideñas",
+    "stock": 30,
+    "precio": 10000,
+    "imagen": "galletanav.jpeg"
+  },
+  {
+    "id": 3,
+    "categoria": "Chocolates",
+    "nombre": "Choco Oreos",
+    "stock": 15,
+    "precio": 7000,
+    "imagen": "oreo.jpeg"
+  },
+  {
+    "id": 4,
+    "categoria": "Boxes",
+    "nombre": "Box Degustación Dulce",
+    "stock": 10,
+    "precio": 18000,
+    "imagen": "box1.webp"
+  },
+  {
+    "id": 5,
+    "categoria": "Especial Navidad",
+    "nombre": "Pan Dulce Artesanal",
+    "stock": 12,
+    "precio": 12500,
+    "imagen": "pan.jpeg"
+  },
+  {
+    "id": 6,
+    "categoria": "Boxes",
+    "nombre": "Box Premium Regalo",
+    "stock": 8,
+    "precio": 25000,
+    "imagen": "box2.jpeg"
+  }
+]

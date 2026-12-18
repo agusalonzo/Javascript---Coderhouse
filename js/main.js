@@ -1,15 +1,18 @@
-const descuento = 0.90
+const RUTA_PRODUCTOS = "./data/productos.json"
+const RUTA_IMAGENES = "./assets/img/"
+const TIEMPO_BANNER_MS = 2000
 
 let productos = []
+let categoriaActiva = "todos"
 
-const carrito = JSON.parse(localStorage.getItem("carrito")) ?? []
+const carrito = JSON.parse(localStorage.getItem("carrito")) || []
 
 const contenedorProductos = document.getElementById("contenedor-productos")
-const contenedorCarrito = document.getElementById("contenedor-carrito")
-const totalCarrito = document.getElementById("total-carrito")
-const checkTransferencia = document.getElementById("check-transferencia")
-const inputBusqueda = document.getElementById("input-busqueda")
-const formCheckout = document.getElementById("form-checkout")
+const contadorCarrito = document.getElementById("contador-carrito")
+const camposBusqueda = document.querySelectorAll(".campo-busqueda")
+const selectOrden = document.getElementById("select-orden")
+const botonesFiltro = document.querySelectorAll(".btn-filtro")
+const enlacesCategoria = document.querySelectorAll(".enlace-categoria")
 const bannerPromocion = document.getElementById("banner-promocion")
 
 setTimeout(() => {
@@ -17,194 +20,140 @@ setTimeout(() => {
     bannerPromocion.textContent = "🔔 ¡Abonando por transferencia tenés un 10% de descuento en toda la tienda!"
     bannerPromocion.className = "banner-activo"
   }
-}, 2500)
+}, TIEMPO_BANNER_MS)
 
 const guardarCarritoEnStorage = () => {
   localStorage.setItem("carrito", JSON.stringify(carrito))
 }
 
-const calcularTotal = () => {
-  const pagaConTransfer = checkTransferencia.checked
-
-  const total = carrito.reduce((acum, item) => {
-    const precioFinal = pagaConTransfer ? (item.precio * descuento) : item.precio
-    return acum + precioFinal
-  }, 0)
-
-  totalCarrito.textContent = `Total: $${total.toLocaleString("es-AR")}`
-  return total
+const obtenerCantidadEnCarrito = (id) => {
+  return carrito.find((item) => item.id === id)?.cantidad || 0
 }
 
-const sincronizarStockConCarrito = () => {
-  carrito.forEach((itemEnCarrito) => {
-    const prod = productos.find((p) => p.nombre === itemEnCarrito.nombre)
-    if (prod && prod.stock > 0) {
-      prod.stock--
-    }
-  })
+const actualizarContadorCarrito = () => {
+  const totalItems = carrito.reduce((acumulado, { cantidad }) => acumulado + cantidad, 0)
+  contadorCarrito.textContent = totalItems
 }
 
 const renderizarCatalogo = (lista) => {
   contenedorProductos.innerHTML = ""
 
   if (lista.length === 0) {
-    contenedorProductos.innerHTML = "<p>No se encontraron productos.</p>"
+    contenedorProductos.innerHTML = "<p class='mensaje-vacio'>No se encontraron productos coincidentes.</p>"
     return
   }
 
   lista.forEach((producto) => {
-    const { nombre, categoria, stock, precio } = producto
+    const { id, nombre, categoria, stock, precio, imagen } = producto
+    const stockDisponible = stock - obtenerCantidadEnCarrito(id)
 
-    const card = document.createElement("div")
-    card.classList.add("tarjeta-producto")
+    const tarjeta = document.createElement("div")
+    tarjeta.classList.add("tarjeta-producto")
 
-    card.innerHTML = `
+    tarjeta.innerHTML = `
+      <img src="${RUTA_IMAGENES}${imagen}" alt="${nombre}" class="imagen-producto" loading="lazy">
       <h3>${nombre}</h3>
       <p>Categoría: <strong>${categoria}</strong></p>
-      <p>Stock disponible: ${stock}</p>
-      <p class="precio">$${precio}</p>
+      <p>Stock disponible: <span id="stock-${id}">${stockDisponible}</span></p>
+      <p class="precio">$${precio.toLocaleString("es-AR")}</p>
     `
 
     const boton = document.createElement("button")
-    boton.innerText = stock === 0 ? "Sin stock" : "Agregar al carrito"
-    boton.disabled = stock === 0
+    boton.innerText = stockDisponible === 0 ? "Sin stock" : "Agregar al carrito"
+    boton.disabled = stockDisponible === 0
 
     boton.onclick = () => {
-      if (producto.stock > 0) {
-        producto.stock--
-        carrito.push(producto)
-        guardarCarritoEnStorage()
-        renderizarCarrito()
-        aplicarFiltroBusqueda()
-
-        Swal.fire({
-          toast: true,
-          position: "top-end",
-          icon: "success",
-          title: `Agregaste "${producto.nombre}"`,
-          showConfirmButton: false,
-          timer: 1500
-        })
-      }
+      agregarAlCarrito(producto)
     }
 
-    card.appendChild(boton)
-    contenedorProductos.appendChild(card)
+    tarjeta.appendChild(boton)
+    contenedorProductos.appendChild(tarjeta)
   })
 }
 
-const renderizarCarrito = () => {
-  contenedorCarrito.innerHTML = ""
+const agregarAlCarrito = (producto) => {
+  const { id, nombre, precio, stock } = producto
 
-  if (carrito.length === 0) {
-    contenedorCarrito.innerHTML = "<p>El carrito está vacío.</p>"
-    totalCarrito.textContent = "Total: $0"
-    return
+  if (obtenerCantidadEnCarrito(id) >= stock) return
+
+  const itemEnCarrito = carrito.find((item) => item.id === id)
+
+  if (itemEnCarrito) {
+    itemEnCarrito.cantidad++
+  } else {
+    carrito.push({ id, nombre, precio, stockMaximo: stock, cantidad: 1 })
   }
 
-  carrito.forEach((item, index) => {
-    const { nombre, precio } = item
+  guardarCarritoEnStorage()
+  actualizarContadorCarrito()
+  actualizarVistaCatalogo()
 
-    const fila = document.createElement("div")
-    fila.classList.add("item-carrito")
-
-    fila.innerHTML = `<span>${nombre} - $${precio}</span>`
-
-    const botonQuitar = document.createElement("button")
-    botonQuitar.innerText = "Quitar"
-
-    botonQuitar.onclick = () => {
-      Swal.fire({
-        title: `¿Quitar ${item.nombre}?`,
-        icon: "warning",
-        showCancelButton: true,
-        confirmButtonText: "Sí, quitar",
-        cancelButtonText: "Cancelar",
-        confirmButtonColor: "#d33",
-        cancelButtonColor: "#6c757d"
-      }).then((result) => {
-        if (result.isConfirmed) {
-          const productoEnCatalogo = productos.find((p) => p.nombre === item.nombre)
-          if (productoEnCatalogo) {
-            productoEnCatalogo.stock++
-          }
-
-          carrito.splice(index, 1)
-          guardarCarritoEnStorage()
-          renderizarCarrito()
-          aplicarFiltroBusqueda()
-        }
-      })
-    }
-
-    fila.appendChild(botonQuitar)
-    contenedorCarrito.appendChild(fila)
+  Swal.fire({
+    toast: true,
+    position: "top-end",
+    icon: "success",
+    title: `Agregaste "${nombre}"`,
+    showConfirmButton: false,
+    timer: 1400
   })
-
-  calcularTotal()
 }
 
-const aplicarFiltroBusqueda = () => {
-  const texto = inputBusqueda.value.trim().toLowerCase()
-  const filtrados = productos.filter((prod) =>
-    prod.nombre.toLowerCase().includes(texto) ||
-    prod.categoria.toLowerCase().includes(texto)
-  )
+const actualizarVistaCatalogo = () => {
+  const texto = camposBusqueda[0].value.trim().toLowerCase()
+
+  const filtrados = productos.filter(({ nombre, categoria }) => {
+    const coincideTexto = nombre.toLowerCase().includes(texto) || categoria.toLowerCase().includes(texto)
+    const coincideCategoria = categoriaActiva === "todos" || categoria === categoriaActiva
+    return coincideTexto && coincideCategoria
+  })
+
+  if (selectOrden.value === "menor-precio") {
+    filtrados.sort((productoA, productoB) => productoA.precio - productoB.precio)
+  } else if (selectOrden.value === "mayor-precio") {
+    filtrados.sort((productoA, productoB) => productoB.precio - productoA.precio)
+  }
+
   renderizarCatalogo(filtrados)
 }
 
-inputBusqueda.oninput = aplicarFiltroBusqueda
-checkTransferencia.onchange = calcularTotal
+const seleccionarCategoria = (categoria) => {
+  categoriaActiva = categoria
 
-formCheckout.onsubmit = (e) => {
-  e.preventDefault()
-
-  if (carrito.length === 0) {
-    Swal.fire({
-      icon: "warning",
-      title: "Carrito vacío",
-      text: "Debes agregar al menos un producto al carrito para comprar.",
-      confirmButtonColor: "#856404"
-    })
-    return
-  }
-
-  const inputNombre = document.getElementById("input-nombre")
-  const nombreCliente = inputNombre.value.trim()
-
-  if (nombreCliente === "") {
-    Swal.fire({
-      icon: "info",
-      title: "Dato incompleto",
-      text: "Por favor completa tu nombre antes de finalizar la compra.",
-      confirmButtonColor: "#856404"
-    })
-    return
-  }
-
-  const totalAbonado = calcularTotal()
-
-  Swal.fire({
-    icon: "success",
-    title: "¡Compra confirmada!",
-    text: `¡Muchas gracias por tu compra, ${nombreCliente}! Total abonado: $${totalAbonado.toLocaleString("es-AR")}. Te enviamos los detalles a tu email.`,
-    confirmButtonColor: "#28a745"
+  botonesFiltro.forEach((botonFiltro) => {
+    botonFiltro.classList.toggle("activo", botonFiltro.dataset.categoria === categoria)
   })
 
-  carrito.length = 0
-  guardarCarritoEnStorage()
-  renderizarCarrito()
-  formCheckout.reset()
-  aplicarFiltroBusqueda()
+  actualizarVistaCatalogo()
 }
 
+camposBusqueda.forEach((campoEscrito) => {
+  campoEscrito.oninput = () => {
+    camposBusqueda.forEach((campo) => {
+      campo.value = campoEscrito.value
+    })
+    actualizarVistaCatalogo()
+  }
+})
+
+selectOrden.onchange = actualizarVistaCatalogo
+
+botonesFiltro.forEach((botonFiltro) => {
+  botonFiltro.onclick = () => seleccionarCategoria(botonFiltro.dataset.categoria)
+})
+
+enlacesCategoria.forEach((enlace) => {
+  enlace.onclick = (evento) => {
+    evento.preventDefault()
+    seleccionarCategoria(enlace.dataset.categoria)
+  }
+})
+
 const pedirProductos = async () => {
-  const respuesta = await fetch("./productos.json")
+  const respuesta = await fetch(RUTA_PRODUCTOS)
   if (!respuesta.ok) {
     throw new Error(`Error en la carga: ${respuesta.status}`)
   }
-  const datos = await respuesta.json()
-  return datos
+  return await respuesta.json()
 }
 
 const iniciarApp = async () => {
@@ -212,18 +161,17 @@ const iniciarApp = async () => {
 
   try {
     productos = await pedirProductos()
-    sincronizarStockConCarrito()
-    renderizarCatalogo(productos)
+    actualizarVistaCatalogo()
   } catch (error) {
     contenedorProductos.innerHTML = `<p class='mensaje-error'>⚠️ ${error.message}</p>`
     Swal.fire({
       icon: "error",
       title: "Error de carga",
-      text: "No se pudieron obtener los productos. Intenta recargar la página más tarde.",
+      text: "No se pudieron obtener los productos. Por favor recarga la página.",
       confirmButtonColor: "#d33"
     })
   } finally {
-    renderizarCarrito()
+    actualizarContadorCarrito()
   }
 }
 
